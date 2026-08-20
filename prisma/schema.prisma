@@ -103,6 +103,8 @@ model GitHubRepository {
   name               String
   fullName           String
   private            Boolean
+  indexStatus String @default("NOT_INDEXED")
+  indexedAt DateTime?
   defaultBranch      String
   installationId     String
   installation       GitHubInstallation @relation(fields: [installationId], references: [id], onDelete: Cascade)

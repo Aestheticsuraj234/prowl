@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -9,11 +10,12 @@ type Repository = {
   fullName: string;
   private: boolean;
   defaultBranch: string;
+  indexStatus: string;
+  indexedAt: string | null;
   installation: {
     targetLogin: string;
   };
 };
-
 async function fetchRepositories(search: string, cursor?: string) {
   const params = new URLSearchParams();
   if (search) params.set("search", search);
@@ -21,6 +23,61 @@ async function fetchRepositories(search: string, cursor?: string) {
 
   const response = await fetch(`/api/repositories?${params}`);
   return response.json();
+}
+
+async function startIndexing(repositoryId: string) {
+  const response = await fetch(`/api/repositories/${repositoryId}/index`, {
+    method: "POST",
+  });
+  return response.json();
+}
+
+function IndexButton({
+  repository,
+  onIndex,
+}: {
+  repository: Repository;
+  onIndex: (id: string) => void;
+}) {
+  if (repository.indexStatus === "INDEXING") {
+    return (
+      <Button size="sm" variant="outline" disabled>
+        Indexing...
+      </Button>
+    );
+  }
+
+  if (repository.indexStatus === "INDEXED") {
+    return (
+      <div className="flex items-center gap-2">
+        <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs text-green-700 dark:bg-green-950 dark:text-green-300">
+          Indexed
+        </span>
+        <Button size="sm" variant="outline" onClick={() => onIndex(repository.id)}>
+          Re-index
+        </Button>
+      </div>
+    );
+  }
+
+  if (repository.indexStatus === "FAILED") {
+    return (
+      <div className="flex items-center gap-2">
+        <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs text-red-700 dark:bg-red-950 dark:text-red-300">
+          Failed
+        </span>
+        <Button size="sm" variant="outline" onClick={() => onIndex(repository.id)}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <Button size="sm" variant="outline" onClick={() => onIndex(repository.id)}>
+      Index
+    </Button>
+  );
 }
 
 export function RepositoriesTab() {
@@ -33,7 +90,7 @@ export function RepositoriesTab() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading  , refetch} =
     useInfiniteQuery({
       queryKey: ["repositories", debouncedSearch],
       queryFn: ({ pageParam }) =>
@@ -58,6 +115,12 @@ export function RepositoriesTab() {
     observer.observe(element);
     return () => observer.disconnect();
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+
+  
+  async function handleIndex(repositoryId: string) {
+    await startIndexing(repositoryId);
+    refetch();
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -97,11 +160,19 @@ export function RepositoriesTab() {
                   <p className="text-xs text-muted-foreground">
                     {repository.installation.targetLogin} ·{" "}
                     {repository.defaultBranch}
+                    {
+                      repository.indexedAt && (
+                        <> · indexed {new Date(repository.indexedAt).toLocaleString()}</>
+                      )
+                    }
                   </p>
                 </div>
-                <span className="rounded-full bg-muted px-2.5 py-1 text-xs">
-                  {repository.private ? "Private" : "Public"}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-muted px-2.5 py-1 text-xs">
+                    {repository.private ? "Private" : "Public"}
+                  </span>
+                  <IndexButton repository={repository} onIndex={handleIndex} />
+                </div>
               </div>
             ))}
           </div>
