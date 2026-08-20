@@ -20,6 +20,7 @@ import {
   RepositoryIcon,
   Settings05Icon,
 } from "@hugeicons/core-free-icons"
+import Image from "next/image"
 
 const navItems = [
   {
@@ -60,9 +61,9 @@ export function AppSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg">
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                <HugeiconsIcon icon={LayoutBottomIcon} strokeWidth={2} className="size-4" />
-              </div>
+             
+                <Image src="/logo.png" alt="Prowl" width={32} height={32} className="size-8 rounded-full" />
+             
               <div className="flex flex-col gap-0.5 leading-none">
                 <span className="font-medium">Prowl</span>
                 <span className="text-xs">Dashboard</span>

@@ -16,6 +16,7 @@ type Repository = {
     targetLogin: string;
   };
 };
+
 async function fetchRepositories(search: string, cursor?: string) {
   const params = new URLSearchParams();
   if (search) params.set("search", search);
@@ -90,13 +91,23 @@ export function RepositoriesTab() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading  , refetch} =
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, refetch } =
     useInfiniteQuery({
       queryKey: ["repositories", debouncedSearch],
       queryFn: ({ pageParam }) =>
         fetchRepositories(debouncedSearch, pageParam),
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+      refetchInterval: (query) => {
+        const repos =
+          query.state.data?.pages.flatMap(
+            (page) => page.repositories as Repository[],
+          ) ?? [];
+
+        const isIndexing = repos.some((repo) => repo.indexStatus === "INDEXING");
+
+        return isIndexing ? 3000 : false;
+      },
     });
 
   const repositories =
@@ -116,7 +127,6 @@ export function RepositoriesTab() {
     return () => observer.disconnect();
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
-  
   async function handleIndex(repositoryId: string) {
     await startIndexing(repositoryId);
     refetch();
@@ -160,11 +170,9 @@ export function RepositoriesTab() {
                   <p className="text-xs text-muted-foreground">
                     {repository.installation.targetLogin} ·{" "}
                     {repository.defaultBranch}
-                    {
-                      repository.indexedAt && (
-                        <> · indexed {new Date(repository.indexedAt).toLocaleString()}</>
-                      )
-                    }
+                    {repository.indexedAt && (
+                      <> · indexed {new Date(repository.indexedAt).toLocaleString()}</>
+                    )}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

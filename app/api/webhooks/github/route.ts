@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 
 import prisma from "@/lib/db";
 import { syncInstalltion } from "@/features/github/lib/sync-installation";
+import { inngest } from "@/inngest/client";
 
 export async function POST(request: Request) {
   const body = await request.text();
@@ -20,6 +21,8 @@ export async function POST(request: Request) {
   }
 
   const event = request.headers.get("x-github-event");
+
+  console.log(`[webhook] ${event} received`);
   const payload = JSON.parse(body);
   const installationId = payload.installation?.id;
 
@@ -49,11 +52,32 @@ export async function POST(request: Request) {
   if (
     (event === "installation" &&
       ["created", "unsuspend", "new_permissions_accepted"].includes(
-        payload.action,
+      payload.action,
       )) ||
     event === "installation_repositories"
   ) {
     await syncInstalltion(installationId);
+  }
+
+  if(event === "pull_request"){
+    const action = payload.action;
+
+    if(["opened" , "synchronize" , "reopened"].includes(action)){
+      await inngest.send({
+        name: "pr/review.requested",
+        data: {
+          installationId,
+          owner: payload.repository.owner.login,
+          repo: payload.repository.name,
+          prNumber: payload.pull_request.number,
+          prTitle: payload.pull_request.title,
+          prAuthor: payload.pull_request.user.login,
+          prUrl: payload.pull_request.html_url,
+          githubRepositoryId: String(payload.repository.id),
+          prBody: payload.pull_request.body ?? "",
+        },
+      })
+    }
   }
 
   return Response.json({ ok: true });

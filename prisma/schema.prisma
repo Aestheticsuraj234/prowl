@@ -111,5 +111,28 @@ model GitHubRepository {
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
+  pullRequestReviews PullRequestReview[]
+
   @@index([installationId])
+}
+
+model PullRequestReview {
+  id                 String            @id @default(cuid())
+  githubPrNumber     Int
+  githubRepositoryId String
+  repositoryId       String?
+  repository         GitHubRepository? @relation(fields: [repositoryId], references: [id], onDelete: SetNull)
+  owner              String
+  repoName           String
+  fullName           String
+  title              String
+  author             String
+  prUrl              String
+  status             String            @default("PENDING")
+  reviewBody         String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@unique([githubRepositoryId, githubPrNumber])
+  @@index([repositoryId])
 }
