@@ -22,6 +22,7 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  githubInstallations GitHubInstallation[]
 
   @@unique([email])
   @@map("user")
@@ -75,4 +76,38 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model GitHubInstallation {
+  id                   String             @id @default(cuid())
+  githubInstallationId String             @unique
+  targetId             String
+  targetLogin          String
+  targetType           String
+  repositorySelection  String
+  status               String             @default("ACTIVE")
+  userId               String?
+  user                 User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repositories         GitHubRepository[]
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  @@index([userId])
+}
+
+model GitHubRepository {
+  id                 String             @id @default(cuid())
+  githubRepositoryId String             @unique
+  nodeId             String
+  owner              String
+  name               String
+  fullName           String
+  private            Boolean
+  defaultBranch      String
+  installationId     String
+  installation       GitHubInstallation @relation(fields: [installationId], references: [id], onDelete: Cascade)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([installationId])
 }
